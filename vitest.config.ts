@@ -38,12 +38,10 @@ export default defineConfig({
 
       // 覆盖率阈值 - 确保代码质量
       thresholds: {
-        global: {
-          branches: 80, // 分支覆盖率 80%
-          functions: 80, // 函数覆盖率 80%
-          lines: 80, // 行覆盖率 80%
-          statements: 80, // 语句覆盖率 80%
-        },
+        branches: 80, // 分支覆盖率 80%
+        functions: 80, // 函数覆盖率 80%
+        lines: 80, // 行覆盖率 80%
+        statements: 80, // 语句覆盖率 80%
       },
 
       // 当覆盖率不达标时显示报告
@@ -58,11 +56,6 @@ export default defineConfig({
 
     // 使用线程池并行运行测试，提高性能
     pool: 'threads',
-
-    // 线程池配置选项
-    poolOptions: {
-      threads: {},
-    },
 
     // 测试序列配置
     sequence: {

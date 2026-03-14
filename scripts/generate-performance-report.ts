@@ -261,17 +261,15 @@ ${improvementLevel.color} **总体性能提升**: ${formatMultiplier(avgImprovem
 
 | 指标 | 结果 | 说明 |
 |------|------|------|
-| 平均性能提升 | **${formatMultiplier(avgImprovement)}** | 在典型缓存场景下的平均性能提升倍数 |
-| 最大性能提升 | **${formatMultiplier(maxImprovement)}** | 在最优场景下可达到的性能提升 |
-| 有效缓存场景 | **${validScenarios.length}/${scenarios.length}** | 显示明显性能提升的测试场景 |
-| 内存效率提升 | **显著** | 有效控制内存使用，防止无限增长 |
+| 平均性能提升 | **${formatMultiplier(avgImprovement)}** | 基于当前报告中带直接对照的模拟场景 |
+| 最大性能提升 | **${formatMultiplier(maxImprovement)}** | 当前样本中的最好结果 |
+| 对照场景数量 | **${scenarios.length}** | 当前报告覆盖的带缓存 / 不带缓存对照场景 |
 
-### 💡 关键优势
+### 💡 如何解读
 
-1. **🚀 I/O 密集场景**: 数据库查询、API调用等场景性能提升最显著
-2. **🧮 计算密集场景**: 复杂计算结果缓存避免重复计算
-3. **💾 内存管理**: LRU策略自动管理内存，防止内存泄漏
-4. **⏰ 自动过期**: TTL机制简化缓存管理，提高开发效率
+1. **🚀 收益来自避开昂贵工作**: 当命中能省掉 I/O 或 CPU 密集计算时，缓存收益最明显
+2. **📌 结果依赖命中率与热点集**: 如果热点集大于容量，收益会快速回落
+3. **⚖️ 轻量操作不一定更快**: 对很便宜的工作，缓存本身的维护成本可能抵消收益
 
 `
 }
@@ -371,85 +369,40 @@ function generateDetailedScenarios(scenarios: CacheScenario[]) {
   return content
 }
 
-// 生成优化建议
-function generateOptimizationSuggestions(scenarios: CacheScenario[]) {
-  const validScenarios = scenarios.filter((s) => s.improvement && s.improvement > 1)
-  const avgImprovement =
-    validScenarios.length > 0
-      ? validScenarios.reduce((sum, s) => sum + (s.improvement || 0), 0) / validScenarios.length
-      : 0
+// 生成使用建议
+function generateUsageNotes() {
+  return (
+    `## 🚀 使用建议与最佳实践
 
-  let content = `## 🚀 使用建议与最佳实践
+### 📈 什么时候值得用缓存
 
-### 📈 性能优化建议
+- 当命中可以避免数据库查询、HTTP 请求或重复计算时，缓存通常最有价值
+- 当被缓存工作本身很轻、命中率低、或缓存容量覆盖不了热点集时，收益可能并不明显
+- ` +
+    '`FastCacheWithTTL`' +
+    ` 的主要价值是把过期管理内建到缓存里，不应只看 microbenchmark 吞吐来判断是否采用
 
-`
-
-  if (avgImprovement >= 5) {
-    content += `✅ **强烈推荐**: 测试显示平均 **${formatMultiplier(avgImprovement)}** 性能提升，建议在以下场景优先使用：
-
-`
-  } else if (avgImprovement >= 2) {
-    content += `✅ **推荐使用**: 在典型场景下，测试显示平均 **${formatMultiplier(
-      avgImprovement,
-    )}** 性能提升。建议在以下场景使用：
-
-`
-  } else {
-    content += `🔍 **按需评估**: 当前测试场景下性能提升有限，建议针对具体高延迟场景进行评估：
-
-`
-  }
-
-  // 基于不同类别给出建议
-  const categoryAdvice = {
-    database: '- 🗄️ **数据库查询**: 适用于频繁查询相同数据的场景，特别是用户信息、配置数据等',
-    computation: '- 🧮 **复杂计算**: 适用于CPU密集型计算，如数据分析、图像处理、算法计算等',
-    memory: '- 💾 **内存控制**: 使用LRU策略自动管理内存，防止内存泄漏',
-    api: '- 🌐 **API响应**: 缓存第三方API响应，减少网络请求和外部依赖',
-    general: '- ⚙️ **通用缓存**: 合理设置缓存大小和TTL，平衡性能和内存使用',
-  }
-
-  const presentCategories = new Set(scenarios.map((s) => s.category))
-  for (const category of presentCategories) {
-    if (categoryAdvice[category]) {
-      content += categoryAdvice[category] + '\n'
-    }
-  }
-
-  content += `
 ### ⚙️ 配置建议
 
 \`\`\`typescript
-// 🎯 针对不同场景的推荐配置
+// 热点集稳定，优先让容量覆盖主要热点
+const dbCache = new FastCache(1000)
 
-// 数据库查询缓存
-const dbCache = new FastCache(1000); // 1000个查询结果
-
-// API响应缓存 (带TTL)
+// 数据有明确新鲜度要求时再启用 TTL
 const apiCache = new FastCacheWithTTL({
-    maxSize: 500,
-    ttl: 5 * 60 * 1000, // 5分钟过期
-    autoCleanup: true
-});
-
-// 计算结果缓存
-const computeCache = new FastCache(200); // 适中大小，避免内存浪费
+  maxSize: 500,
+  ttl: 5 * 60 * 1000,
+  autoCleanup: true,
+})
 \`\`\`
 
-### 🎯 使用场景建议
+### ✅ 解释边界
 
-| 场景类型 | 推荐指数 | 配置建议 | 预期提升 |
-|----------|----------|----------|----------|
-| 🗄️ 数据库查询 | ⭐⭐⭐⭐⭐ | maxSize: 1000-5000 | 10-100x |
-| 🌐 API调用 | ⭐⭐⭐⭐⭐ | TTL: 1-30分钟 | 20-200x |
-| 🧮 复杂计算 | ⭐⭐⭐⭐ | maxSize: 100-1000 | 5-50x |
-| 📁 文件读取 | ⭐⭐⭐⭐ | TTL: 5-60分钟 | 10-100x |
-| 🎨 图片处理 | ⭐⭐⭐ | maxSize: 50-200 | 3-20x |
-
+- 本报告只总结仓库内的模拟 workload，不等价于所有业务场景
+- 对轻量操作，缓存的额外对象分配、链表维护和命中统计本身也有成本
+- 评估是否接入时，优先关注命中率、热点集规模和被缓存工作的真实成本
 `
-
-  return content
+  )
 }
 
 // 生成完整报告
@@ -470,7 +423,7 @@ function generateReport(data: BenchmarkData): string {
     generateExecutiveSummary(scenarios),
     generatePerformanceComparison(scenarios),
     generateDetailedScenarios(scenarios),
-    generateOptimizationSuggestions(scenarios),
+    generateUsageNotes(),
     `---
 > 📝 报告生成时间: ${formatDateTime(new Date())}
 > 🔧 生成工具: FastCache Performance Reporter v2.0

@@ -10,6 +10,5 @@ export default defineConfig({
   clean: true,
   outDir: 'dist',
   target: 'es2020',
-  exports: true,
-  external: [],
+  publint: 'ci-only',
 })

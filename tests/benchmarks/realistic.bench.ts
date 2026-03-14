@@ -1,5 +1,6 @@
 import { bench, describe } from 'vitest'
 import { createCache } from '../../src'
+import { createSeededRandom, pickFrom } from './utils'
 
 // --- SCENARIO 1: I/O-Bound Task (API/DB Query) ---
 // Simulates a non-blocking, slow I/O operation. Let's make it a bit slower to show a bigger impact.
@@ -19,17 +20,19 @@ const generateAccessPattern = (
   totalKeys: number,
   hotRatio: number,
   accessCount: number,
+  seed: number,
 ): string[] => {
+  const random = createSeededRandom(seed)
   const hotKeyCount = Math.floor(totalKeys * hotRatio)
   const hotKeys = Array.from({ length: hotKeyCount }, (_, i) => `hot_key_${i}`)
   const coldKeys = Array.from({ length: totalKeys - hotKeyCount }, (_, i) => `cold_key_${i}`)
 
   const pattern: string[] = []
   for (let i = 0; i < accessCount; i++) {
-    if (Math.random() < 0.8) {
-      pattern.push(hotKeys[Math.floor(Math.random() * hotKeys.length)])
+    if (random() < 0.8) {
+      pattern.push(pickFrom(hotKeys, random))
     } else {
-      pattern.push(coldKeys[Math.floor(Math.random() * coldKeys.length)])
+      pattern.push(pickFrom(coldKeys, random))
     }
   }
   return pattern
@@ -40,14 +43,24 @@ const ACCESS_COUNT = 200 // Total number of simulated API calls
 const TOTAL_KEYS = 100 // Total unique items in the dataset
 const HOT_RATIO = 0.2 // 20% of items are "hot"
 const CACHE_SIZE = Math.floor(TOTAL_KEYS * HOT_RATIO) // Cache size covers all hot keys
+const API_PATTERN_SEED = 0x20250314
+const COMPUTATION_PATTERN_SEED = 0x20250315
+const apiAccessPattern = generateAccessPattern(
+  TOTAL_KEYS,
+  HOT_RATIO,
+  ACCESS_COUNT,
+  API_PATTERN_SEED,
+)
+const computationRandom = createSeededRandom(COMPUTATION_PATTERN_SEED)
+const computationPattern = Array.from({ length: 20 }, () =>
+  Math.floor(28 + computationRandom() * 5),
+)
 
 describe('Realistic: API Query Caching (Sequential Total Time)', () => {
   bench(
     'Without Cache: Total time for all sequential API calls',
     async () => {
-      // Create a new instance for each run to be fair
-      const localPattern = generateAccessPattern(TOTAL_KEYS, HOT_RATIO, ACCESS_COUNT)
-      for (const key of localPattern) {
+      for (const key of apiAccessPattern) {
         await simulateSlowApiCall(key)
       }
     },
@@ -58,8 +71,7 @@ describe('Realistic: API Query Caching (Sequential Total Time)', () => {
     'With FastCache: Total time with hot data served from cache',
     async () => {
       const cache = createCache<string, unknown>(CACHE_SIZE)
-      const localPattern = generateAccessPattern(TOTAL_KEYS, HOT_RATIO, ACCESS_COUNT)
-      for (const key of localPattern) {
+      for (const key of apiAccessPattern) {
         let data = cache.get(key)
         if (data === undefined) {
           data = await simulateSlowApiCall(key)
@@ -79,8 +91,6 @@ const heavyComputation = (n: number): number => {
   }
   return heavyComputation(n - 1) + heavyComputation(n - 2)
 }
-
-const computationPattern = Array.from({ length: 20 }, () => Math.floor(28 + Math.random() * 5)) // More variety
 
 describe('Realistic: Computation Caching', () => {
   bench(

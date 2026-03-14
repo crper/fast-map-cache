@@ -13,7 +13,7 @@
 
 在真实业务场景中，`fast-map-cache` 通过有效避免高成本操作，展现出显著的性能优势：
 
-- **🚀 可靠性能**: 在真实的 I/O 和 CPU 密集型场景中，通过避免高成本操作，带来 **2-3 倍** 的性能提升。
+- **🚀 可复核收益**: 在仓库自带的模拟 API 与 CPU 密集场景里，当缓存命中能够避开昂贵操作时，端到端收益大致在 **2 到 6 倍**。实际效果仍取决于命中率和被缓存工作的成本。
 
 详细分析请参阅完整的 [**性能报告**](./docs/performance-report.md)。
 
@@ -99,7 +99,7 @@ cache.destroy()
 
 ## API 参考
 
-由 `createCache` 或 `createCacheWithTTL` 创建的缓存实例均实现了 `IFastCache` 接口。
+`createCache` 返回实现 `IFastCache` 的实例。`FastCacheWithTTL` 进一步满足 `IFastTTLCache`，并额外提供 `cleanup()` 和 `destroy()`。
 
 ### `get(key: K): V | undefined`
 
@@ -125,11 +125,11 @@ cache.destroy()
 
 ### `getMany(keys: K[]): Map<K, V>`
 
-根据键数组批量获取值。返回一个包含已找到的键值对的 `Map`。
+根据键数组批量获取值。返回一个包含已找到的键值对的 `Map`。这是便捷 API，不保证一定比逐个调用更快。
 
 ### `setMany(entries: [K, V][]): void`
 
-通过一个条目数组批量添加或更新键值对。
+通过一个条目数组批量添加或更新键值对。这是便捷 API，不保证一定比逐个调用更快。
 
 ### `size: number` (getter)
 
@@ -160,13 +160,13 @@ cache.destroy()
 
 ### `destroy(): void` (仅 `FastCacheWithTTL` 可用)
 
-如果开启了 `autoCleanup`，此方法用于清除自动清理定时器。**这对于在 Node.js 中实现优雅停机至关重要。**
+如果开启了 `autoCleanup`，此方法用于清除自动清理定时器，适合在长生命周期进程或测试中主动释放资源。
 
 ## 性能基准
 
 本库为真实场景下的高性能而设计。缓存的核心价值不仅在于 `get`/`set` 操作的原始速度，更在于它能够有效避免昂贵的计算或网络请求。
 
-我们的基准测试显示，在模拟真实世界的 I/O 密集和 CPU 密集场景下，`fast-map-cache` 平均能带来 **2 到 3 倍的性能提升**。实际提升效果取决于被缓存操作的成本。
+仓库内自带的 benchmark 显示：当缓存命中可以避开昂贵的 I/O 或 CPU 计算时，收益会很明显。实际效果主要取决于命中率、缓存容量是否覆盖热点集，以及被缓存工作的真实成本。
 
 ## 贡献
 

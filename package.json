@@ -5,6 +5,7 @@
   "publishConfig": {
     "access": "public"
   },
+  "type": "commonjs",
   "main": "./dist/main.js",
   "module": "./dist/main.mjs",
   "types": "./dist/main.d.ts",
@@ -20,8 +21,14 @@
   },
   "exports": {
     ".": {
-      "import": "./dist/main.mjs",
-      "require": "./dist/main.js"
+      "import": {
+        "types": "./dist/main.d.mts",
+        "default": "./dist/main.mjs"
+      },
+      "require": {
+        "types": "./dist/main.d.ts",
+        "default": "./dist/main.js"
+      }
     },
     "./package.json": "./package.json"
   },
@@ -57,21 +64,24 @@
     "name": "crper",
     "url": "https://github.com/crper"
   },
+  "packageManager": "pnpm@10.32.1",
   "license": "MIT",
   "devDependencies": {
-    "@changesets/cli": "^2.29.5",
-    "@commitlint/cli": "^19.8.1",
-    "@commitlint/config-conventional": "^19.8.1",
-    "@vitest/coverage-v8": "^3.2.4",
-    "lint-staged": "^16.1.2",
-    "oxlint": "^1.2.0",
-    "pnpm": "^10.12.2",
-    "prettier": "^3.6.0",
+    "@changesets/cli": "^2.30.0",
+    "@commitlint/cli": "^20.4.4",
+    "@commitlint/config-conventional": "^20.4.4",
+    "@vitest/coverage-v8": "^4.1.0",
+    "lint-staged": "^16.3.3",
+    "oxlint": "^1.55.0",
+    "pnpm": "^10.32.1",
+    "prettier": "^3.8.1",
+    "publint": "^0.3.15",
     "simple-git-hooks": "^2.13.0",
-    "tsdown": "^0.12.8",
-    "tsx": "^4.20.3",
-    "typescript": "^5.8.3",
-    "vitest": "^3.2.4"
+    "tsdown": "^0.21.2",
+    "tsx": "^4.21.0",
+    "typescript": "^5.9.3",
+    "vite": "^8.0.0",
+    "vitest": "^4.1.0"
   },
   "simple-git-hooks": {
     "pre-commit": "npx lint-staged",
@@ -86,7 +96,13 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/crper/fast-map-cache.git"
+    "url": "git+https://github.com/crper/fast-map-cache.git"
+  },
+  "pnpm": {
+    "overrides": {
+      "ajv": "8.18.0",
+      "read-yaml-file": "2.1.0"
+    }
   },
   "bugs": {
     "url": "https://github.com/crper/fast-map-cache/issues"

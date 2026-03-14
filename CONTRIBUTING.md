@@ -43,6 +43,7 @@
     ```
 3.  **安装依赖**：
     ```bash
+    # 本地开发 / 打包建议使用 Node.js >= 20.19
     pnpm install
     ```
 4.  **创建新分支**：为您的更改创建一个新的分支。请使用描述性的分支名称，例如 `feature/add-new-function` 或 `fix/button-bug`。
@@ -55,6 +56,7 @@
 本项目使用以下工具来保证代码质量和开发效率：
 
 - **pnpm**：包管理器。请确保您已安装 `pnpm` (`npm install -g pnpm`)。
+- **Node.js**：库产物仍面向 Node.js 14+ 运行时，但本地开发与打包链（如 `tsdown@0.21+`）建议使用 **Node.js >= 20.19**。
 - **TypeScript**：类型安全的 JavaScript 超集。
 - **tsdown**：用于 TypeScript 项目的构建工具。
 - **oxlint**：用于代码 Linting。

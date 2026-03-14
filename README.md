@@ -13,7 +13,7 @@ A high-performance in-memory LRU cache for Node.js and browsers, implemented wit
 
 In real-world scenarios, `fast-map-cache` demonstrates significant performance gains by preventing expensive operations:
 
-- **🚀 Proven Performance**: Delivers a **2x to 3x** performance boost in real-world I/O and CPU-bound scenarios by preventing expensive operations.
+- **🚀 Measured Benefits**: In the simulated API and CPU-bound workloads included in this repo, caching reduced end-to-end work by roughly **2x to 6x** when it could avoid expensive operations. Results depend on hit rate and workload cost.
 
 For a detailed analysis, see the full [**Performance Report**](./docs/performance-report.md).
 
@@ -99,7 +99,7 @@ For more advanced use cases, including batch operations and presets, please see 
 
 ## API Reference
 
-The cache instance, created by `createCache` or `createCacheWithTTL`, implements the `IFastCache` interface.
+The cache instance created by `createCache` implements `IFastCache`. `FastCacheWithTTL` additionally satisfies `IFastTTLCache` and exposes `cleanup()` and `destroy()`.
 
 ### `get(key: K): V | undefined`
 
@@ -125,11 +125,11 @@ Clears all items from the cache.
 
 ### `getMany(keys: K[]): Map<K, V>`
 
-Retrieves multiple values for an array of keys. Returns a `Map` containing the found key-value pairs.
+Retrieves multiple values for an array of keys. Returns a `Map` containing the found key-value pairs. This is a convenience API, not a guaranteed performance optimization.
 
 ### `setMany(entries: [K, V][]): void`
 
-Adds or updates multiple key-value pairs from an array of entries.
+Adds or updates multiple key-value pairs from an array of entries. This is a convenience API, not a guaranteed performance optimization.
 
 ### `size: number` (getter)
 
@@ -160,13 +160,13 @@ Manually triggers the cleanup of expired items. Returns the number of items that
 
 ### `destroy(): void` (For `FastCacheWithTTL` only)
 
-Clears the automatic cleanup timer if `autoCleanup` was enabled. **Crucial for graceful shutdown in Node.js.**
+Clears the automatic cleanup timer if `autoCleanup` was enabled. Useful for proactively releasing timer resources in long-lived processes or tests.
 
 ## Benchmark
 
 This library is designed for high performance in real-world scenarios. The core value of a cache is not just the raw speed of its `get`/`set` operations, but its ability to prevent expensive computations or network requests.
 
-Our benchmarks show that in realistic I/O-bound and CPU-bound scenarios, `fast-map-cache` provides a **2x to 3x performance boost on average**. The actual improvement depends heavily on the cost of the operation being cached.
+The included benchmarks show clear gains when cache hits avoid expensive work such as simulated API calls or CPU-heavy computations. Actual results depend on hit rate, cache size, and the real cost of the work being skipped.
 
 ## Contributing
 

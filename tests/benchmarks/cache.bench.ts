@@ -1,12 +1,15 @@
 import { bench, describe } from 'vitest'
 import { FastCache, FastCacheWithTTL } from '../../src'
+import { createSeededRandom, pickFrom } from './utils'
 
 describe('Cache Performance Benchmarks', () => {
   const CACHE_SIZE = 1000
   const DATASET_SIZE = 10000
+  const BASE_TIMESTAMP = Date.parse('2025-01-01T00:00:00.000Z')
 
   // 准备测试数据 - 模拟真实应用场景
   const keys = Array.from({ length: DATASET_SIZE }, (_, i) => `user:${i}`)
+  const dataRandom = createSeededRandom(0x20250316)
   const expensiveData = Array.from({ length: DATASET_SIZE }, (_, i) => ({
     id: i,
     name: `User ${i}`,
@@ -19,8 +22,8 @@ describe('Cache Performance Benchmarks', () => {
         .map((_, j) => `pref${j + i}`),
     },
     metadata: {
-      created: new Date().toISOString(),
-      lastLogin: new Date(Date.now() - Math.random() * 86400000 * 30).toISOString(),
+      created: new Date(BASE_TIMESTAMP).toISOString(),
+      lastLogin: new Date(BASE_TIMESTAMP - dataRandom() * 86400000 * 30).toISOString(),
       permissions: Array(5)
         .fill(0)
         .map((_, j) => `permission${j}`),
@@ -28,7 +31,8 @@ describe('Cache Performance Benchmarks', () => {
   }))
 
   // 模拟热点数据访问模式 (80/20 rule)
-  const createHotKeys = (totalKeys: number, hotRatio: number) => {
+  const createHotKeys = (totalKeys: number, hotRatio: number, seed: number) => {
+    const random = createSeededRandom(seed)
     const hotKeysCount = Math.floor(totalKeys * hotRatio)
     const hotKeys = keys.slice(0, hotKeysCount)
     const coldKeys = keys.slice(hotKeysCount)
@@ -36,16 +40,16 @@ describe('Cache Performance Benchmarks', () => {
     // 生成访问序列：80% 访问热点数据，20% 访问冷数据
     const accessPattern: string[] = []
     for (let i = 0; i < 5000; i++) {
-      if (Math.random() < 0.8) {
-        accessPattern.push(hotKeys[Math.floor(Math.random() * hotKeys.length)])
+      if (random() < 0.8) {
+        accessPattern.push(pickFrom(hotKeys, random))
       } else {
-        accessPattern.push(coldKeys[Math.floor(Math.random() * coldKeys.length)])
+        accessPattern.push(pickFrom(coldKeys, random))
       }
     }
     return accessPattern
   }
 
-  const hotAccessPattern = createHotKeys(1000, 0.2) // 20% 热点数据
+  const hotAccessPattern = createHotKeys(1000, 0.2, 0x20250317) // 20% 热点数据
 
   // 模拟昂贵的计算或数据库查询
   const expensiveOperation = (key: string) => {
@@ -59,7 +63,7 @@ describe('Cache Performance Benchmarks', () => {
     return {
       ...expensiveData[id % expensiveData.length],
       computedValue: result,
-      timestamp: Date.now(),
+      timestamp: BASE_TIMESTAMP + id,
     }
   }
 
@@ -109,6 +113,7 @@ describe('Cache Performance Benchmarks', () => {
     const testCacheEfficiency = (hitRate: number, cacheSize: number) => {
       const cache = new FastCache<string, unknown>(cacheSize)
       const totalOperations = 1000
+      const random = createSeededRandom(cacheSize * 1000 + Math.floor(hitRate * 100))
       let hits = 0
       let misses = 0
 
@@ -120,9 +125,9 @@ describe('Cache Performance Benchmarks', () => {
 
       for (let i = 0; i < totalOperations; i++) {
         let key: string
-        if (Math.random() < hitRate) {
+        if (random() < hitRate) {
           // 命中：访问已缓存的数据
-          key = keys[Math.floor(Math.random() * prefillCount)]
+          key = keys[Math.floor(random() * prefillCount)]
         } else {
           // 未命中：访问新数据
           key = keys[prefillCount + (i % (DATASET_SIZE - prefillCount))]
@@ -295,13 +300,12 @@ describe('Cache Performance Benchmarks', () => {
   describe('Concurrent Access Simulation', () => {
     bench('High Frequency Access', () => {
       const cache = new FastCache<string, unknown>(CACHE_SIZE)
+      const random = createSeededRandom(0x20250318)
+      const operations = 50000
 
-      // 模拟高频访问场景
-      const startTime = Date.now()
-
-      while (Date.now() - startTime < 100) {
-        // 100ms 内尽可能多的操作
-        const key = keys[Math.floor(Math.random() * 100)] // 访问热点数据
+      // 模拟高频访问场景，使用固定输入避免墙钟时间带来的波动
+      for (let i = 0; i < operations; i++) {
+        const key = keys[Math.floor(random() * 100)] // 访问热点数据
 
         let data = cache.get(key)
         if (!data) {
