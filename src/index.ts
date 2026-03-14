@@ -1,10 +1,17 @@
 // 导入核心类型和实现
 import { FastCacheWithTTL } from './fast-cache-ttl.js'
 import { FastCache } from './fast-cache.js'
-import type { CacheKey, CacheNode, CacheOptions, CacheStats, IFastCache } from './types.js'
+import type {
+  CacheKey,
+  CacheNode,
+  CacheOptions,
+  CacheStats,
+  IFastCache,
+  IFastTTLCache,
+} from './types.js'
 
 // 重新导出核心类型
-export type { CacheKey, CacheNode, CacheOptions, CacheStats, IFastCache }
+export type { CacheKey, CacheNode, CacheOptions, CacheStats, IFastCache, IFastTTLCache }
 
 // 重新导出缓存实现
 export { FastCache, FastCacheWithTTL }

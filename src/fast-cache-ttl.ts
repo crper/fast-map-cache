@@ -1,5 +1,5 @@
 import { FastCache } from './fast-cache.js'
-import type { CacheKey, CacheNode, CacheOptions, CacheStats } from './types.js'
+import type { CacheKey, CacheNode, CacheOptions, CacheStats, IFastTTLCache } from './types.js'
 
 /**
  * 带 TTL (Time To Live) 支持的高性能缓存实现。
@@ -7,12 +7,14 @@ import type { CacheKey, CacheNode, CacheOptions, CacheStats } from './types.js'
  * 以实现 O(M) 复杂度的过期项目清理（M 为过期数量）。
  *
  * @important 在 Node.js 环境下使用 `autoCleanup: true` 时，
- * 必须在程序退出前手动调用 `destroy()` 方法来清理定时器，
- * 否则定时器会阻止 Node.js 进程正常退出。
+ * 内部定时器在支持的运行时会调用 `unref()`，因此通常不会单独阻止进程退出。
+ * 如果缓存生命周期明确，仍建议调用 `destroy()` 主动清理定时器。
  */
-export class FastCacheWithTTL<K extends CacheKey, V> extends FastCache<K, V> {
+export class FastCacheWithTTL<K extends CacheKey, V>
+  extends FastCache<K, V>
+  implements IFastTTLCache<K, V>
+{
   private readonly ttl: number
-  private readonly autoCleanup: boolean
   private cleanupTimer: ReturnType<typeof setInterval> | undefined
 
   // TTL 链表
@@ -30,7 +32,7 @@ export class FastCacheWithTTL<K extends CacheKey, V> extends FastCache<K, V> {
     }
 
     this.ttl = options.ttl ?? 0
-    this.autoCleanup = options.autoCleanup ?? false
+    const autoCleanup = options.autoCleanup ?? false
 
     // 初始化 TTL 链表的哨兵节点
     this.timeHead = {} as CacheNode<K, V>
@@ -38,7 +40,7 @@ export class FastCacheWithTTL<K extends CacheKey, V> extends FastCache<K, V> {
     this.timeHead.timeNext = this.timeTail
     this.timeTail.timePrev = this.timeHead
 
-    if (this.autoCleanup && this.ttl > 0) {
+    if (autoCleanup && this.ttl > 0) {
       const cleanupInterval = options.cleanupInterval ?? this.ttl
       if (cleanupInterval <= 0) {
         throw new Error('cleanupInterval must be positive')
@@ -124,33 +126,6 @@ export class FastCacheWithTTL<K extends CacheKey, V> extends FastCache<K, V> {
     return true
   }
 
-  override get size(): number {
-    return this.cache.size
-  }
-
-  override get capacity(): number {
-    return this.maxSize
-  }
-
-  override setMany(entries: [K, V][]): void {
-    for (const [key, value] of entries) {
-      this.set(key, value)
-    }
-  }
-
-  override getMany(keys: K[]): Map<K, V> {
-    const result = new Map<K, V>()
-
-    for (const key of keys) {
-      const value = this.get(key)
-      if (value !== undefined) {
-        result.set(key, value)
-      }
-    }
-
-    return result
-  }
-
   override getStats(): CacheStats {
     const stats = super.getStats()
     return {
@@ -183,8 +158,7 @@ export class FastCacheWithTTL<K extends CacheKey, V> extends FastCache<K, V> {
   }
 
   /**
-   * 清理定时器，防止在 Node.js 环境中进程无法正常退出。
-   * 如果开启了 `autoCleanup`，你应当在应用关闭前调用此方法。
+   * 清理自动清理定时器，适合在可控生命周期中主动释放资源。
    */
   destroy(): void {
     if (this.cleanupTimer) {

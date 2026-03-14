@@ -123,6 +123,15 @@ describe('FastCache (LRU)', () => {
     expect(stats.size).toBe(2)
     expect(stats.capacity).toBe(3)
   })
+
+  test('should provide zero hit rate when there are no lookups', () => {
+    const stats = cache.getStats()
+    expect(stats.hits).toBe(0)
+    expect(stats.misses).toBe(0)
+    expect(stats.hitRate).toBe(0)
+    expect(stats.size).toBe(0)
+    expect(stats.capacity).toBe(3)
+  })
 })
 
 // 新增：TTL 统计与 has 行为细节
@@ -227,6 +236,31 @@ describe('FastCacheWithTTL', () => {
 
     expect(cache.has('key1')).toBe(false)
   })
+
+  test('should return false when deleting a missing key', () => {
+    expect(cache.delete('missing')).toBe(false)
+  })
+
+  test('should clear ttl state and reset expired stats', async () => {
+    cache.set('key1', 1)
+    await new Promise((resolve) => setTimeout(resolve, 150))
+    expect(cache.get('key1')).toBeUndefined()
+    expect(cache.getStats().expired).toBe(1)
+
+    cache.clear()
+
+    expect(cache.size).toBe(0)
+    expect(cache.getStats().expired).toBe(0)
+  })
+
+  test('should keep entries forever when ttl is omitted', () => {
+    const noTtlCache = new FastCacheWithTTL<string, number>({ maxSize: 2 })
+    noTtlCache.set('key1', 1)
+
+    expect(noTtlCache.cleanup()).toBe(0)
+    expect(noTtlCache.get('key1')).toBe(1)
+    expect(noTtlCache.getStats().expired).toBe(0)
+  })
 })
 
 // 自动清理与销毁相关用例
@@ -306,6 +340,22 @@ describe('Factory functions and presets', () => {
     expect(computeCache.get('calc1')).toBe(42)
     expect(apiCache.capacity).toBe(50)
     expect(computeCache.capacity).toBe(25)
+  })
+
+  test('should create ttl presets with auto cleanup enabled', () => {
+    const sessionCache = CachePresets.sessionCache<number>(2, 1000)
+    const tempCache = CachePresets.tempCache<number>(3, 1000)
+
+    sessionCache.set('session', 1)
+    tempCache.set('temp', 2)
+
+    expect(sessionCache.get('session')).toBe(1)
+    expect(tempCache.get('temp')).toBe(2)
+    expect(sessionCache.capacity).toBe(2)
+    expect(tempCache.capacity).toBe(3)
+
+    sessionCache.destroy()
+    tempCache.destroy()
   })
 })
 

@@ -32,19 +32,25 @@ export interface IFastCache<K extends CacheKey, V> {
   clear(): void
   has(key: K): boolean
 
-  // 实用功能
+  // 实用属性
   readonly size: number
   readonly capacity: number
 
-  // 批量操作（性能优化）
+  // 批量操作（便捷方法）
   setMany(entries: [K, V][]): void
   getMany(keys: K[]): Map<K, V>
 
   // 统计信息
   getStats(): CacheStats
 
-  // 清理
+  // TTL 缓存可选能力
   cleanup?(): number
+}
+
+// 带 TTL 的缓存接口
+export interface IFastTTLCache<K extends CacheKey, V> extends IFastCache<K, V> {
+  cleanup(): number
+  destroy(): void
 }
 
 // 内部节点类型
